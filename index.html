@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 1. 视口设置：禁止缩放，完美适配手机 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- 2. PWA 核心配置 -->
+    <title>碟簧调整计算器 Pro</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    
+    <!-- 3. iOS 专用配置 (实现全屏隐藏地址栏) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="碟簧计算Pro">
+    <link rel="apple-touch-icon" href="icon-512.png">
+
+    <!-- 4. 样式表 -->
+    <style>
+        :root { --primary: #2563eb; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --danger: #dc2626; --success: #16a34a; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 15px; background: var(--bg); color: var(--text); line-height: 1.5; }
+        .container { max-width: 600px; margin: 0 auto; background: var(--card); padding: 20px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        
+        h1 { text-align: center; color: var(--primary); margin-top: 0; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        h2 { font-size: 1.1rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-top: 25px; color: #374151; }
+        
+        /* 截面图样式 */
+        .diagram-container {
+            background: #ffffff;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .diagram-container img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: #f9fafb;
+        }
+        
+        .diagram-caption {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        
+        .diagram-caption strong {
+            color: var(--primary);
+        }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; color: #4b5563; }
+        .input-wrapper { position: relative; }
+        input { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; box-sizing: border-box; transition: border-color 0.2s; }
+        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .unit { position: absolute; right: 12px; top: 12px; color: #9ca3af; font-size: 0.9rem; pointer-events: none; }
+        
+        .note { font-size: 0.8rem; color: #6b7280; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+        
+        button { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; margin-top: 20px; transition: background 0.2s; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); }
+        button:active { background: #1d4ed8; transform: translateY(1px); }
+        
+        .result-section { margin-top: 25px; background: #f8fafc; border-radius: 12px; padding: 15px; border: 1px solid #e2e8f0; }
+        .result-block { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed #cbd5e1; }
+        .result-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .result-title { font-weight: bold; font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .result-item { display: flex; justify-content: space-between; font-size: 0.95rem; margin: 6px 0; }
+        .result-value { font-weight: 600; color: #111827; font-family: monospace; font-size: 1rem; }
+        
+        .warning-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 8px; font-size: 0.85rem; margin-top: 15px; }
+        .warning-box strong { display: block; margin-bottom: 4px; }
+        
+        /* 隐藏初始结果 */
+        #report { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔩 碟簧调整计算器 Pro</h1>
+    
+    <!-- 截面图区域 -->
+    <div class="diagram-container">
+        <img src="disc-spring-diagram.png" alt="碟簧截面示意图" width="400" height="150">
+        <div class="diagram-caption">
+            <strong>参数说明：</strong><br>
+            <strong>h₀</strong> = 单片碟簧自由高度 &nbsp;|&nbsp; 
+            <strong>b₀</strong> = 单片碟簧材料厚度<br>
+            <strong>rₙ</strong> = 内半径 &nbsp;|&nbsp; 
+            <strong>r<sub>w</sub></strong> = 外半径
+        </div>
+    </div>
+
+    <h2>1. 基础几何参数</h2>
+    <div class="form-group">
+        <label for="h0">单片碟簧高度 (h₀)</label>
+        <div class="input-wrapper">
+            <input type="number" id="h0" placeholder="例如：1.15" step="0.01">
+            <span class="unit">mm</span>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="b0">单片碟簧厚度 (b₀)</label>
+        <div class="input-wrapper">
+            <input type="number" id="b0" placeholder="例如：0.5" step="0.01">
+            <span class="unit">mm</span>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="groups">碟簧组数量 (m)</label>
+        <div class="input-wrapper">
+            <input type="number" id="groups" placeholder="例如：10" step="1">
+            <span class="unit">组</span>
+        </div>
+        <div class="note">💡 注：此处指叠加的碟簧组数量</div>
+    </div>
+
+    <h2>2. 调节参数</h2>
+    <div class="form-group">
+        <label for="pitch">调整螺栓牙距 (P)</label>
+        <div class="input-wrapper">
+            <input type="number" id="pitch" placeholder="例如：1.5" step="0.1">
+            <span class="unit">mm</span>
+        </div>
+    </div>
+    <div class="form-group">
+        <label for="ratio">工作变形量比例</label>
+        <div class="input-wrapper">
+            <input type="number" id="ratio" placeholder="建议 40-60" step="1">
+            <span class="unit">%</span>
+        </div>
+        <div class="note">💡 推荐范围：40% ~ 60%</div>
+    </div>
+
+    <button onclick="calculate()">生成详细计算报告</button>
+
+    <!-- 结果区域 -->
+    <div id="report" class="result-section">
+        <div class="result-block">
+            <div class="result-title">📐 中间计算过程</div>
+            <div class="result-item"><span>单片可压缩量 (L₀):</span> <span class="result-value" id="res-l0">0.00 mm</span></div>
+            <div class="result-item"><span>单组可压缩量 (L₁):</span> <span class="result-value" id="res-l1">0.00 mm</span></div>
+            <div class="result-item"><span>系统最大压缩量 (L_max):</span> <span class="result-value" id="res-lmax">0.00 mm</span></div>
+        </div>
+
+        <div class="result-block">
+            <div class="result-title" style="color: #dc2626;">🛑 安全极限参数 (70%)</div>
+            <div class="result-item"><span>最大允许变形量:</span> <span class="result-value" id="res-safe-def">0.00 mm</span></div>
+            <div class="result-item"><span>对应旋转角度:</span> <span class="result-value" id="res-safe-angle">0°</span></div>
+        </div>
+
+        <div class="result-block">
+            <div class="result-title" style="color: #16a34a;">✅ 工作状态参数 (用户设定)</div>
+            <div class="result-item"><span>设定比例:</span> <span class="result-value" id="res-user-ratio">0%</span></div>
+            <div class="result-item"><span>工作变形量:</span> <span class="result-value" id="res-user-def">0.00 mm</span></div>
+            <div class="result-item"><span>对应旋转角度:</span> <span class="result-value" id="res-user-angle">0°</span></div>
+        </div>
+
+        <div class="warning-box">
+            <strong>⚠️ 重要提示：</strong>
+            1. 最大变形量已限制为系统总压缩量的 70%，超过此值可能导致碟簧永久变形或失效。<br>
+            2. 工作比例建议在 40%-60% 之间，以保留足够的补偿余量。<br>
+            3. 实际操作前请在螺栓和壳体上做标记，确保旋转角度准确。
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        // 获取输入
+        const h0 = parseFloat(document.getElementById('h0').value);
+        const b0 = parseFloat(document.getElementById('b0').value);
+        const m = parseFloat(document.getElementById('groups').value);
+        const P = parseFloat(document.getElementById('pitch').value);
+        const ratioInput = parseFloat(document.getElementById('ratio').value);
+
+        // 简单验证
+        if (!h0 || !b0 || !m || !P || !ratioInput) {
+            alert("请填写所有参数！");
+            return;
+        }
+        if (h0 <= b0) {
+            alert("错误：自由高度 (h₀) 必须大于材料厚度 (b₀)！");
+            return;
+        }
+
+        // --- 核心计算逻辑 ---
+        
+        // 1. 中间计算
+        const L0 = h0 - b0;          // 单片可压缩量
+        const L1 = L0;               // 单组可压缩量 (假设单片或并联，若串联需调整逻辑，此处按原文档逻辑 L1=L0)
+        const L_max = L1 * m;        // 系统最大压缩量
+
+        // 2. 安全极限 (70%)
+        const safeRatio = 0.70;
+        const safeDef = L_max * safeRatio;
+        // 旋转圈数 = 变形量 / 牙距
+        const safeTurns = safeDef / P;
+        const safeAngle = safeTurns * 360;
+
+        // 3. 用户工作状态
+        const userRatio = ratioInput / 100;
+        const userDef = L_max * userRatio;
+        const userTurns = userDef / P;
+        const userAngle = userTurns * 360;
+
+        // --- 更新 UI ---
+        document.getElementById('res-l0').textContent = L0.toFixed(2) + ' mm';
+        document.getElementById('res-l1').textContent = L1.toFixed(2) + ' mm';
+        document.getElementById('res-lmax').textContent = L_max.toFixed(2) + ' mm';
+
+        document.getElementById('res-safe-def').textContent = safeDef.toFixed(2) + ' mm';
+        document.getElementById('res-safe-angle').textContent = `${safeAngle.toFixed(0)}° (${safeTurns.toFixed(2)} 圈)`;
+
+        document.getElementById('res-user-ratio').textContent = ratioInput + '%';
+        document.getElementById('res-user-def').textContent = userDef.toFixed(2) + ' mm';
+        document.getElementById('res-user-angle').textContent = `${userAngle.toFixed(0)}° (${userTurns.toFixed(2)} 圈)`;
+
+        // 显示结果区域
+        document.getElementById('report').style.display = 'block';
+        
+        // 滚动到结果区
+        document.getElementById('report').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 5. 注册 Service Worker (PWA 离线功能核心)
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('PWA Service Worker 注册成功:', reg.scope))
+                .catch(err => console.log('PWA 注册失败:', err));
+        });
+    }
+</script>
+
+</body>
+</html>
